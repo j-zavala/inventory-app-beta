@@ -1,22 +1,33 @@
 # Inventory App
 
-Simple CRUD web app. Part 2 focuses on a
-single-table UI for the `mydb.computers` table in PostgreSQL.
+Full Express + EJS inventory management app for a graduate database project.
+Part 3 expands the project to all seven tables in the PostgreSQL schema,
+adds views, functions, procedures, triggers, and includes aggregated reports.
 
 ## What this project does
 
 - Connects an Express + EJS app to PostgreSQL
-- Displays a dashboard with a quick summary of computer records
-- Supports create, read, update, and delete operations for computers
-- Uses the schema in [db/schema.sql](db/schema.sql)
+- Provides CRUD interfaces for:
+  - `users`
+  - `locations`
+  - `software`
+  - `computers`
+  - `assignments`
+  - `deaccessions`
+  - `computers_software` as software installations
+- Uses PostgreSQL procedures and triggers for:
+  - assignment creation
+  - assignment return
+  - deaccession workflows
+- Includes report pages backed by PostgreSQL views
 
 ## Prerequisites
 
 - Node.js and npm installed
 - PostgreSQL installed and running
-- A PostgreSQL user that can create a database and load the schema
+- A PostgreSQL user that can create a database and load SQL files
 
-## 1. Clone the project and install dependencies
+## 1. Install dependencies
 
 ```bash
 npm install
@@ -33,17 +44,7 @@ createdb -h 127.0.0.1 -U postgres inventory_app
 If `createdb` is not in your `PATH`, use the full PostgreSQL install path on
 your machine.
 
-## 3. Load the schema
-
-Run the schema file:
-
-```bash
-psql -h 127.0.0.1 -U postgres -d inventory_app -f db/schema.sql
-```
-
-This creates the `mydb` schema and all tables used by the app.
-
-## 4. Configure environment variables
+## 3. Configure environment variables
 
 Copy `.env.example` to `.env` and add your database connection string:
 
@@ -51,15 +52,38 @@ Copy `.env.example` to `.env` and add your database connection string:
 DATABASE_URL=postgresql://postgres:your-password@127.0.0.1:5432/inventory_app
 ```
 
-## 5. Start the app
+## 4. Load the database objects and seed data
 
-For normal use:
+Run the full setup script:
+
+```bash
+set -a
+source .env
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/setup.sql
+```
+
+If you prefer explicit files, the setup order is:
+
+1. `db/schema.sql`
+2. `db/programming.sql`
+3. `db/seed.sql`
+
+The setup script creates:
+
+- 7 tables
+- multiple views
+- multiple functions
+- stored procedures
+- triggers
+- demo seed data
+
+## 5. Start the app
 
 ```bash
 npm start
 ```
 
-For development with automatic restart:
+For development:
 
 ```bash
 npm run dev
@@ -71,30 +95,44 @@ Visit:
 
 [http://localhost:3000](http://localhost:3000)
 
-## Part 2 Demo Flow
+## Main Routes
 
-Use the app like this:
+- `/`
+- `/users`
+- `/locations`
+- `/software`
+- `/computers`
+- `/assignments`
+- `/deaccessions`
+- `/software-installations`
+- `/reports`
 
-1. Open `/computers`
-2. Click `Add computer`
-3. Create a new row in the `computers` table
-4. Return to the list and confirm the row appears
-5. Click `Edit` to update values like status or model
-6. Click `Delete` to remove the row
+## Suggested Demo Flow
 
-For part 2, `current_location_id` is intentionally left blank, to just focus work on the `computers` table.
+1. Open the dashboard at `/`
+2. Show the full `computers` inventory table
+3. Show that computer `Location` is chosen from the `locations` table
+4. Create an assignment from `/assignments`
+5. Return that assignment and show the computer status update
+6. Create a deaccession record and show the computer status update
+7. Open `/software-installations` to show the join table
+8. Open `/reports` to show aggregated view-based reports
 
 ## Project Structure
 
-- [server.js](server.js): Express server and CRUD routes
-- [db/schema.sql](db/schema.sql): PostgreSQL schema
-- [views/](views/): EJS templates - User interface for CRUD operations.
-- [public/styles.css](public/styles.css): App styling
+- [server.js](server.js): app entrypoint
+- [app/](app/): Express app, shared helpers, and route modules
+- [db/schema.sql](db/schema.sql): table DDL and constraints
+- [db/programming.sql](db/programming.sql): views, functions, procedures, triggers
+- [db/seed.sql](db/seed.sql): demo seed data
+- [db/setup.sql](db/setup.sql): runs schema, programming objects, and seed in order
+- [views/](views/): EJS templates
+- [public/styles.css](public/styles.css): app styling
 
 ## Notes
 
-- The app currently focuses on the `computers` table for the single-table CRUD
-  requirement.
-- `db/seed.sql` is currently empty, so new databases will start without sample
-  data.
-- If the database is empty, create the first computer record through the UI.
+- Foreign keys are represented in the UI with readable dropdowns, not raw IDs.
+- `assignments` and `deaccessions` use workflow procedures to keep computer
+  lifecycle changes synchronized.
+- Seed data is included so the reports page and all CRUD areas can be demoed
+  immediately after setup.

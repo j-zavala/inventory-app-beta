@@ -4,14 +4,17 @@
     <%- include("partials/head", { title: pageTitle }) %>
   </head>
   <body>
-    <%- include("partials/header", { currentPath: "" }) %>
+    <%- include("partials/header", { navKey }) %>
 
     <main class="page-shell">
-      <section class="panel error-panel">
-        <p class="eyebrow">Application Message</p>
-        <h1><%= heading %></h1>
-        <p class="error-copy"><%= message %></p>
-        <a class="button button-primary" href="/computers">Go to computers</a>
+      <section class="panel">
+        <span class="eyebrow">Application message</span>
+        <h1><%= title %></h1>
+        <p class="error-copy"><%= errorDetails %></p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="/">Go to dashboard</a>
+          <a class="button button-secondary" href="/reports">View reports</a>
+        </div>
       </section>
     </main>
   </body>

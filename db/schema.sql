@@ -1,13 +1,14 @@
-CREATE SCHEMA IF NOT EXISTS mydb;
+DROP SCHEMA IF EXISTS mydb CASCADE;
+CREATE SCHEMA mydb;
 SET search_path TO mydb;
 
 -- =========================
 -- users
 -- =========================
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE users (
   user_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  first_name VARCHAR(255),
-  last_name VARCHAR(255),
+  first_name VARCHAR(255) NOT NULL,
+  last_name VARCHAR(255) NOT NULL,
   email VARCHAR(255) NOT NULL UNIQUE,
   department VARCHAR(255),
   role_type TEXT NOT NULL CHECK (role_type IN ('staff', 'faculty', 'it'))
@@ -16,7 +17,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- =========================
 -- locations
 -- =========================
-CREATE TABLE IF NOT EXISTS locations (
+CREATE TABLE locations (
   location_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   building VARCHAR(255) NOT NULL,
   room VARCHAR(255) NOT NULL,
@@ -26,7 +27,7 @@ CREATE TABLE IF NOT EXISTS locations (
 -- =========================
 -- computers
 -- =========================
-CREATE TABLE IF NOT EXISTS computers (
+CREATE TABLE computers (
   computer_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   asset_tag VARCHAR(50) NOT NULL UNIQUE,
   serial_number VARCHAR(50) NOT NULL UNIQUE,
@@ -44,7 +45,7 @@ CREATE TABLE IF NOT EXISTS computers (
       'in-repair'
     )
   ),
-  current_location_id INT,
+  current_location_id INT NOT NULL,
   CONSTRAINT fk_computers_location
     FOREIGN KEY (current_location_id)
     REFERENCES locations(location_id)
@@ -52,19 +53,20 @@ CREATE TABLE IF NOT EXISTS computers (
     ON UPDATE NO ACTION
 );
 
-CREATE INDEX IF NOT EXISTS idx_computers_current_location_id
+CREATE INDEX idx_computers_current_location_id
   ON computers(current_location_id);
 
 -- =========================
 -- assignments
 -- =========================
-CREATE TABLE IF NOT EXISTS assignments (
+CREATE TABLE assignments (
   assignment_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id INT NOT NULL,
   computer_id INT NOT NULL,
   assignment_type TEXT NOT NULL CHECK (assignment_type IN ('long_term', 'loaner')),
   assigned_date DATE NOT NULL,
   returned_date DATE,
+  post_return_status TEXT CHECK (post_return_status IN ('available', 'wiped', 'in-repair')),
   CONSTRAINT fk_assignments_user
     FOREIGN KEY (user_id)
     REFERENCES users(user_id)
@@ -76,23 +78,34 @@ CREATE TABLE IF NOT EXISTS assignments (
     ON DELETE NO ACTION
     ON UPDATE NO ACTION,
   CONSTRAINT chk_assignment_dates
-    CHECK (returned_date IS NULL OR returned_date >= assigned_date)
+    CHECK (returned_date IS NULL OR returned_date >= assigned_date),
+  CONSTRAINT chk_assignment_post_return_status
+    CHECK (
+      returned_date IS NULL
+      OR assignment_type = 'loaner'
+      OR post_return_status IS NOT NULL
+    ),
+  CONSTRAINT chk_assignment_loaner_post_return_status
+    CHECK (
+      assignment_type <> 'loaner'
+      OR post_return_status IS NULL
+    )
 );
 
-CREATE INDEX IF NOT EXISTS idx_assignments_user_id
+CREATE INDEX idx_assignments_user_id
   ON assignments(user_id);
 
-CREATE INDEX IF NOT EXISTS idx_assignments_computer_id
+CREATE INDEX idx_assignments_computer_id
   ON assignments(computer_id);
 
-CREATE UNIQUE INDEX IF NOT EXISTS uq_active_assignment_per_computer
+CREATE UNIQUE INDEX uq_active_assignment_per_computer
   ON assignments(computer_id)
   WHERE returned_date IS NULL;
 
 -- =========================
 -- deaccessions
 -- =========================
-CREATE TABLE IF NOT EXISTS deaccessions (
+CREATE TABLE deaccessions (
   deaccession_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   deaccession_date DATE NOT NULL,
   reason VARCHAR(255),
@@ -107,7 +120,7 @@ CREATE TABLE IF NOT EXISTS deaccessions (
 -- =========================
 -- software
 -- =========================
-CREATE TABLE IF NOT EXISTS software (
+CREATE TABLE software (
   software_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   software_name VARCHAR(255) NOT NULL,
   software_category VARCHAR(255),
@@ -117,7 +130,7 @@ CREATE TABLE IF NOT EXISTS software (
 -- =========================
 -- computers_software
 -- =========================
-CREATE TABLE IF NOT EXISTS computers_software (
+CREATE TABLE computers_software (
   computer_id INT NOT NULL,
   software_id INT NOT NULL,
   installed_version VARCHAR(255),
@@ -135,5 +148,5 @@ CREATE TABLE IF NOT EXISTS computers_software (
     ON UPDATE NO ACTION
 );
 
-CREATE INDEX IF NOT EXISTS idx_computers_software_software_id
+CREATE INDEX idx_computers_software_software_id
   ON computers_software(software_id);
