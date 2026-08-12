@@ -9,9 +9,16 @@ const {
 
 const router = express.Router();
 
+function toTitleCase(value) {
+  return String(value)
+    .trim()
+    .toLowerCase()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
 function buildLocationForm(source = {}) {
   return {
-    building: source.building ? String(source.building).trim() : "",
+    building: source.building ? toTitleCase(source.building) : "",
     room: source.room ? String(source.room).trim() : "",
   };
 }

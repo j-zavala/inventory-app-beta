@@ -12,7 +12,7 @@ const FRIENDLY_CONSTRAINT_MESSAGES = {
     "That computer already has a deaccession record.",
   uq_active_assignment_per_computer:
     "That computer already has an active assignment.",
-  uq_locations_building_room: "That location already exists.",
+  uq_locations_building_room_ci: "That location already exists.",
   users_email_key: "That email address is already in use.",
 };
 
@@ -85,7 +85,7 @@ function getDbErrorMessage(error) {
 
   if (error.code === "23503") {
     if (error.constraint === "fk_computers_location") {
-      return "Choose a valid location.";
+      return "Choose a valid location: A location with 1 or more computers cannot be deleted.";
     }
 
     if (error.constraint === "fk_assignments_user") {

@@ -20,9 +20,11 @@ CREATE TABLE users (
 CREATE TABLE locations (
   location_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   building VARCHAR(255) NOT NULL,
-  room VARCHAR(255) NOT NULL,
-  CONSTRAINT uq_locations_building_room UNIQUE (building, room)
+  room VARCHAR(255) NOT NULL
 );
+
+CREATE UNIQUE INDEX uq_locations_building_room_ci
+  ON mydb.locations (LOWER(building), LOWER(room));
 
 -- =========================
 -- computers
